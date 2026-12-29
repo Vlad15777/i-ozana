@@ -100,8 +100,9 @@ void main(){vec4 a=ip*vec4(u*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-cp);
 /* cerul și apa se desenează la rezoluție mai mică și se întind: sunt moi, nu se vede diferența */
 const bt=new T.WebGLRenderTarget(8,8,{depthBuffer:false}),bl=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:bt.texture}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){vec2 p=fract(gl_FragCoord.xy*vec2(.1234,.4562));p+=dot(p,p+45.32);gl_FragColor=vec4(texture2D(t,u).rgb+(fract(p.x*p.y)-.5)/200.,1.);}'})),bls=new T.Scene();bl.frustumCulled=false;bls.add(bl);
 
-/* colonada; pe ecranele înguste brațele stau mai aproape, ca să se vadă */
-const col=LUME.colonada({su,G,cp:bu.cp.value,gap:innerWidth/innerHeight<.9?.145:.365,calm});world.add(col.g);
+/* sus, orașul roman de la orizont (pe ecranele înguste e rotit, ca în cadru să cadă o clădire); la apus, colonada */
+const ors=LUME.oras({su,cp:bu.cp.value,rot:innerWidth/innerHeight<.9?-19.5:0,calm});world.add(ors.g);
+const col=LUME.colonada({su,G,cp:bu.cp.value,gap:innerWidth/innerHeight<.9?.145:.365,calm:true});world.add(col.g);
 /* perdeaua de lumină care trece prin mașină */
 const sc=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float k;varying vec2 u;void main(){float e=smoothstep(0.,.22,u.x)*smoothstep(1.,.78,u.x)*pow(1.-u.y,1.7);gl_FragColor=vec4(1.,.93,.88,e*k*.42);}'}));
 sc.rotation.y=Math.PI/2;sc.scale.set(3.6,2.1,1);sc.position.y=1.05;world.add(sc);
@@ -158,14 +159,14 @@ function draw(p,dt,end){
  cam.position.set(tg.x-Math.sin(az)*Math.cos(el)*D,Math.max(.16,tg.y+Math.sin(el)*D),tg.z+Math.cos(az)*Math.cos(el)*D);cam.lookAt(tg);cam.near=Math.max(.05,D*.06);cam.far=D+60;
  const ox=mob?0:mix(a.o[0],b.o[0],u),oy=mob?-.12:mix(a.o[1],b.o[1],u);cam.setViewOffset(W,H,-W*ox,H*oy,W,H);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  const sa=az+T.MathUtils.degToRad(-(mob?L('sx')*.35:L('sx'))),se=end?.040:mix(.034,.046,cl(d/2));su.sr.value=.070;su.sk.value=end?1:0 /* soarele apare doar la finalul paginii */;su.sun.value.set(Math.sin(sa)*Math.cos(se),Math.sin(se),-Math.cos(sa)*Math.cos(se));
- col.U.t.value=calm?99:I;pal(d);scene.environment=end?envB:envA;R.toneMappingExposure=end?1.35:mix(1.35,1.7,cl(d));key.intensity=end?.25:mix(.5,1.2,cl(d));key.color.set(end?'#ffb08a':'#fff1e4');
+ ors.U.t.value=calm?99:I;ors.g.visible=!end;col.g.visible=!!end;pal(d);scene.environment=end?envB:envA;R.toneMappingExposure=end?1.35:mix(1.35,1.7,cl(d));key.intensity=end?.25:mix(.5,1.2,cl(d));key.color.set(end?'#ffb08a':'#fff1e4');
  bu.cx.value=x;bu.cp.value.copy(cam.position);bu.ip.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);
  for(const o of nm)o.material.userData.nm&&o.material.userData.nm.value.copy(o.normalMatrix);
  G.flip.value=-1;world.scale.y=-1;world.updateMatrixWorld(true);sw('r');for(const o of AB)o.visible=false;const sv=sc.visible;sc.visible=false;R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(scene,cam);sw('m');sc.visible=sv;for(const o of AB)o.visible=ab>.01;
  G.flip.value=1;world.scale.y=1;world.updateMatrixWorld(true);R.setRenderTarget(bt);R.render(bs,cam);R.setRenderTarget(null);R.clear();R.render(bls,cam);R.render(scene,cam)}
 /* încălzirea: piesele se compilează pe rând, cu pauze, înainte ca mașina să intre în cadru */
 async function warm(){R.debug.checkShaderErrors=false;const all=[];scene.traverse(o=>{if(o.isMesh||o.isSprite)all.push([o,o.visible,o.frustumCulled])});all.forEach(([o])=>{o.visible=false;o.frustumCulled=false});
- const gv=[shell2.visible,fill.visible];shell2.visible=fill.visible=true;const pz=()=>new Promise(r=>setTimeout(r,0)),st={r:rt,m:null};let t=performance.now();
+ const gv=[shell2.visible,fill.visible];shell2.visible=fill.visible=ors.g.visible=col.g.visible=true;const pz=()=>new Promise(r=>setTimeout(r,0)),st={r:rt,m:null};let t=performance.now();
  for(const k of['r','m']){sw(k);for(const[o]of all){o.visible=true;R.setRenderTarget(st[k]);R.render(scene,cam);o.visible=false;if(performance.now()-t>7){await pz();t=performance.now()}}}
  all.forEach(([o,v,f])=>{o.visible=v;o.frustumCulled=f});[shell2.visible,fill.visible]=gv;sw('m');R.setRenderTarget(null);draw(0,.001,false);await pz();I=calm?9:0;lastX=9;for(const r of rip)r.z=99}
 return{draw,warm,attach,size,cv,set lv(v){lv=v;dz=1},get lv(){return lv},replay(){I=0},get done(){return I>3.4}};
